@@ -2,14 +2,15 @@
 
 Laravel 13 integration for [Logivelle](https://github.com/pokertour/Logivelle), built on [Logivelle PHP](https://github.com/pokertour/Logivelle-PHP). Requires PHP 8.3+, cURL, mbstring and a Monolog-backed default channel.
 
-## Install from GitHub
+[![Packagist](https://img.shields.io/packagist/v/logivelle/laravel)](https://packagist.org/packages/logivelle/laravel)
+[![License](https://img.shields.io/badge/license-proprietary-lightgrey)](LICENSE)
 
-Composer loads repositories from your application's root composer.json. Register both repositories before requiring the Laravel package.
+## Install from Packagist
+
+Composer installs the PHP SDK automatically. Run this in the Laravel application root.
 
 ```sh
-composer config repositories.logivelle-php vcs https://github.com/pokertour/Logivelle-PHP
-composer config repositories.logivelle-laravel vcs https://github.com/pokertour/Logivelle-Laravel
-composer require 'logivelle/laravel:^0.1'
+composer require logivelle/laravel
 ```
 
 Package discovery registers the provider. Remove any older Logivelle listener or duplicate file collector for the same events. In Logivelle, open **Streams and settings** and create one API-enabled stream per destination. Add only the keys you need to the server environment. Keep them out of source control.
@@ -77,8 +78,13 @@ Inspect the command's sent, dropped and pending counts. Only transient failures 
 
 ## Development
 
-From this repository configure the PHP VCS repository as above, then run `composer install` and `composer test`. Tests use an isolated loopback receiver and Laravel logging, without production credentials.
+From this repository run `composer install` and `composer test`. Tests use an isolated loopback receiver and Laravel logging, without production credentials.
 
 ## AI coding assistant prompt
 
 > Integrate logivelle/laravel with the existing Laravel 13 logger. Preserve local outputs, use separate app, security and schedule keys, remove duplicate forwarding, and propagate request_id to jobs. Keep secrets in server environment variables. Test each configured destination with Artisan and never print tokens.
+
+
+## License
+
+Like Logivelle, this SDK is [proprietary](LICENSE). Check the applicable permissions before using or distributing it.

@@ -16,6 +16,5 @@ jobs:
           extensions: curl, mbstring, pdo_sqlite, sodium
           coverage: none
       - run: composer validate
-      - run: composer config repositories.logivelle vcs https://github.com/pokertour/Logivelle-PHP
       - run: composer install --prefer-dist --no-interaction
       - run: composer test
