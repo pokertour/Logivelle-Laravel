@@ -1,0 +1,17 @@
+{
+    "name": "logivelle/laravel",
+    "description": "Logivelle integration for Laravel 13 with per-channel routing and Artisan diagnostics",
+    "type": "library",
+    "require": {
+        "php": "^8.3",
+        "logivelle/php": "^0.1",
+        "illuminate/log": "^13.0",
+        "illuminate/console": "^13.0",
+        "illuminate/support": "^13.0",
+        "monolog/monolog": "^3.0"
+    },
+    "require-dev": {"laravel/framework": "^13.0"},
+    "autoload": {"psr-4": {"Logivelle\\Laravel\\": "src/"}},
+    "extra": {"laravel": {"providers": ["Logivelle\\Laravel\\LogivelleServiceProvider"]}},
+    "scripts": {"test": "php tests/run.php"}
+}
