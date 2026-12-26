@@ -2,7 +2,7 @@
     "name": "logivelle/laravel",
     "description": "Logivelle integration for Laravel 13 with per-channel routing and Artisan diagnostics",
     "type": "library",
-    "license": "proprietary",
+    "license": "MIT",
     "require": {
         "php": "^8.3",
         "logivelle/php": "^0.1",

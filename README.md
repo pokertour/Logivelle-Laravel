@@ -3,7 +3,7 @@
 Laravel 13 integration for [Logivelle](https://github.com/pokertour/Logivelle), built on [Logivelle PHP](https://github.com/pokertour/Logivelle-PHP). Requires PHP 8.3+, cURL, mbstring and a Monolog-backed default channel.
 
 [![Packagist](https://img.shields.io/packagist/v/logivelle/laravel)](https://packagist.org/packages/logivelle/laravel)
-[![License](https://img.shields.io/badge/license-proprietary-lightgrey)](LICENSE)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 ## Install from Packagist
 
@@ -84,7 +84,6 @@ From this repository run `composer install` and `composer test`. Tests use an is
 
 > Integrate logivelle/laravel with the existing Laravel 13 logger. Preserve local outputs, use separate app, security and schedule keys, remove duplicate forwarding, and propagate request_id to jobs. Keep secrets in server environment variables. Test each configured destination with Artisan and never print tokens.
 
-
 ## License
 
-Like Logivelle, this SDK is [proprietary](LICENSE). Check the applicable permissions before using or distributing it.
+The original code and documentation are available under the [MIT License](LICENSE). Keep the copyright and permission notice with copies or substantial portions of the software. Third-party components retain their own licenses. See the [Logivelle name and logo policy](https://github.com/pokertour/Logivelle/blob/main/TRADEMARKS.md).
