@@ -7,6 +7,8 @@ use Monolog\Handler\AbstractHandler;
 use Monolog\LogRecord;
 use Throwable;
 
+use function Illuminate\Support\defer;
+
 final class Handler extends AbstractHandler
 {
     private bool $busy = false;
@@ -41,8 +43,22 @@ final class Handler extends AbstractHandler
             if ($message === '' && ($context['exception'] ?? null) instanceof Throwable) {
                 $message = $context['exception']::class;
             }
-            app(Client::class)->send($message, strtolower($record->level->getName()), $stream, $context,
-                $id, ['channel' => $record->channel], config('logivelle.release'));
+            // Capture the destination and request metadata before Laravel changes scope.
+            $client = app(Client::class);
+            $level = strtolower($record->level->getName());
+            $channel = $record->channel;
+            $release = config('logivelle.release');
+
+            defer(function () use ($client, $message, $level, $stream, $context, $id, $channel, $release): void {
+                $this->busy = true;
+                try {
+                    $client->send($message, $level, $stream, $context, $id, ['channel' => $channel], $release);
+                } catch (Throwable) {
+                    // Reporting a delivery failure through this logger would enqueue it again.
+                } finally {
+                    $this->busy = false;
+                }
+            })->always();
         } catch (Throwable) {
             // Logging failures must never interrupt the local handlers.
         } finally {

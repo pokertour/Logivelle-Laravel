@@ -45,6 +45,14 @@ The default channel sends to app. A configured security or schedule key enables 
 
 Laravel exceptions reported through the default logger include class, basename and line number. Exceptions suppressed by Laravel are not sent. During HTTP requests the handler reuses a valid X-Request-ID or creates a request-scoped ID. Pass a trusted request_id in log context for jobs or cross-service correlation. Treat inbound correlation values as untrusted metadata. An explicit logivelle_stream in context overrides routing. Never use user input to select a stream.
 
+## Deferred delivery (v0.1.3+)
+
+Automatic Monolog forwarding uses Laravel 13's `defer()->always()`. Local handlers run immediately. The package captures routing, request ID, channel and release when you log. Laravel runs the HTTP delivery after sending the response, including 4xx and 5xx responses, or at command completion and after a queued job attempt, including failures. Synchronous jobs use the enclosing lifecycle. No extra worker, queue connection or configuration is required.
+
+Keep Laravel's default `Illuminate\Foundation\Http\Middleware\InvokeDeferredCallbacks` middleware if you customize the global middleware stack. Restart persistent workers after upgrading. On an existing installation run `composer update logivelle/laravel` if your version constraint allows v0.1.3.
+
+Each event still occupies the PHP worker during delivery. Pending callbacks live in memory until Laravel runs them. Abrupt process termination can lose events before the first attempt. Long-running commands without job boundaries can accumulate callbacks. Use a file channel with Logivelle Agent for continuous high-volume workloads. Direct PHP SDK calls, `logivelle:test` and `logivelle:flush` remain synchronous so callers can inspect delivery results.
+
 ## Custom channels and protection
 
 Run `php artisan vendor:publish --tag=logivelle-config`. Edit config/logivelle.php to map channel names to arbitrary local aliases and environment variable names. For example, add these entries before the return and inside the channels map respectively.
@@ -62,7 +70,7 @@ LOGIVELLE_MODE_SECURITY=hybrid
 LOGIVELLE_DIR_SECURITY=/run/secrets/logivelle/security
 ```
 
-Set mask in the published file to additional sensitive field names. The SDK masks common secret fields before sending or buffering. Protect free text, local logs and credentials separately. Use LOGIVELLE_RELEASE for deployment correlation. LOGIVELLE_ENABLED=false disables automatic forwarding. Requests are synchronous with a default cURL timeout of 1500 ms per event, configurable via LOGIVELLE_TIMEOUT_MS. For high volume, consider collecting local logs with [Logivelle Agent](https://github.com/pokertour/Logivelle-Agent).
+Set mask in the published file to additional sensitive field names. The SDK masks common secret fields before sending or buffering. Protect free text, local logs and credentials separately. Use LOGIVELLE_RELEASE for deployment correlation. LOGIVELLE_ENABLED=false disables automatic forwarding. The default delivery timeout is 1500 ms per event, configurable via LOGIVELLE_TIMEOUT_MS.
 
 ## Retry outages
 
