@@ -7,8 +7,6 @@ use Monolog\Handler\AbstractHandler;
 use Monolog\LogRecord;
 use Throwable;
 
-use function Illuminate\Support\defer;
-
 final class Handler extends AbstractHandler
 {
     private bool $busy = false;
@@ -49,16 +47,7 @@ final class Handler extends AbstractHandler
             $channel = $record->channel;
             $release = config('logivelle.release');
 
-            defer(function () use ($client, $message, $level, $stream, $context, $id, $channel, $release): void {
-                $this->busy = true;
-                try {
-                    $client->send($message, $level, $stream, $context, $id, ['channel' => $channel], $release);
-                } catch (Throwable) {
-                    // Reporting a delivery failure through this logger would enqueue it again.
-                } finally {
-                    $this->busy = false;
-                }
-            })->always();
+            app(Delivery::class)->add($stream, $client->prepare($message, $level, $context, $id, ['channel' => $channel], $release));
         } catch (Throwable) {
             // Logging failures must never interrupt the local handlers.
         } finally {

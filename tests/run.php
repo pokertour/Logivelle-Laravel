@@ -1,7 +1,11 @@
 <?php
 
+use Illuminate\Bus\Dispatcher;
 use Illuminate\Config\Repository;
 use Illuminate\Console\Events\CommandFinished;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
+use Illuminate\Database\Connection;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Http\Middleware\InvokeDeferredCallbacks;
 use Illuminate\Foundation\Providers\FoundationServiceProvider;
@@ -10,9 +14,13 @@ use Illuminate\Http\Response;
 use Illuminate\Queue\Events\JobAttempted;
 use Illuminate\Support\Facades\Facade;
 use Illuminate\Support\Facades\Log;
+use Logivelle\Laravel\DeployCommand;
+use Logivelle\Laravel\Diagnostics;
 use Logivelle\Laravel\FlushCommand;
 use Logivelle\Laravel\LogivelleServiceProvider;
+use Logivelle\Laravel\RequestId;
 use Logivelle\Laravel\TestCommand;
+use Logivelle\Sdk\Client;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\NullOutput;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -80,4 +88,46 @@ $middleware->terminate($app['request'], new Response('', 200));
 check(count(file("$dir/requests")) === $before + 3, 'one delivery per event');
 $ids = array_map(fn ($line) => json_decode($line, true)[1]['request_id'], array_slice(file("$dir/requests"), -3));
 check($ids[0] && $ids[0] === $ids[1] && $ids[2] !== $ids[0], 'request lifetime');
+config(['logivelle.batch' => 10]);
+$before = count(file("$dir/requests"));
+Log::info('batch one');
+Log::info('batch two');
+Log::channel('security')->warning('separate');
+$middleware->terminate($app['request'], new Response);
+$sent = array_slice(file("$dir/requests"), $before);
+check(count($sent) === 2 && count(json_decode($sent[0], true)[1]['events']) === 2, 'per-stream HTTP batches');
+$bus = new class($app) extends Dispatcher
+{
+    public array $jobs = [];
+
+    public function dispatch($command)
+    {
+        $this->jobs[] = $command;
+    }
+};
+$app->instance(Illuminate\Contracts\Bus\Dispatcher::class, $bus);
+config(['logivelle.batch' => 1, 'logivelle.queue' => 'logs']);
+$before = count(file("$dir/requests"));
+Log::warning('queued', ['password' => 'private-queue-value']);
+$work = $bus->jobs[0];
+check($work instanceof ShouldBeEncrypted && $work->queue === 'logs' && ! str_contains(serialize($work), 'private-queue-value'), 'encrypted masked job');
+$work->handle(new Client($url, ['app' => 'rotated']));
+check(count(file("$dir/requests")) === $before, 'no early delivery or reroute');
+$work->handle(app(Client::class));
+check(count(file("$dir/requests")) === $before + 1, 'worker delivery');
+$req = Request::create('/test');
+$req->headers->set('X-Request-ID', 'bad id');
+$response = (new RequestId)->handle($req, fn () => new Response);
+check(strlen($response->headers->get('X-Request-ID')) === 32, 'request ID');
+config(['logivelle.repeats' => 2, 'logivelle.slow_ms' => 100]);
+$diagnostics = new Diagnostics;
+$query = new QueryExecuted('select secret_sql', ['secret_binding'], 5, new Connection(null));
+$diagnostics->query($query);
+$diagnostics->query($query);
+$query->time = 120;
+$diagnostics->query($query);
+check(count($bus->jobs) === 3 && ! str_contains(serialize($bus->jobs), 'secret_'), 'bounded SQL diagnostics');
+$deploy = new DeployCommand;
+$deploy->setLaravel($app);
+check((new CommandTester($deploy))->execute(['release' => 'abc321']) === 0, 'deployment');
 echo "Laravel SDK OK\n";

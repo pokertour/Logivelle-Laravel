@@ -95,3 +95,36 @@ From this repository run `composer install` and `composer test`. Tests use an is
 ## License
 
 The original code and documentation are available under the [MIT License](LICENSE). Keep the copyright and permission notice with copies or substantial portions of the software. Third-party components retain their own licenses. See the [Logivelle name and logo policy](https://github.com/pokertour/Logivelle/blob/main/TRADEMARKS.md).
+
+## Optional delivery and diagnostics (0.1.4)
+
+Existing installations can keep deferred forwarding. If you published the config, merge the new keys from config/logivelle.php, rebuild the config cache and restart workers. Direct SDK calls and Artisan diagnostics stay synchronous.
+
+~~~dotenv
+QUEUE_CONNECTION=database
+LOGIVELLE_QUEUE=logivelle
+LOGIVELLE_BATCH=10
+LOGIVELLE_SLOW_MS=500
+LOGIVELLE_SQL_REPEATS=10
+LOGIVELLE_FAILURES=true
+LOGIVELLE_PROPAGATE=true
+LOGIVELLE_HOSTS=orders.internal,billing.internal
+~~~
+
+Enable each setting independently. Use an existing asynchronous Laravel connection with a working APP_KEY and a worker such as `php artisan queue:work --queue=logivelle`. Keep the regular application workers running. The queue name is optional. Sync, null and deferred drivers fall back to deferred HTTP. Jobs are encrypted and contain masked events and a destination fingerprint. Changing the URL or key discards old jobs. Transient errors retry after 10, 60 and 300 seconds. Monitor failed_jobs for terminal failures. Queue dispatch exceptions fall back to deferred delivery. Delivery can duplicate on uncertain outcomes. SQLite retries apply only outside the Laravel queue.
+
+Batch size defaults to one. With a queue and size one, dispatch happens immediately. Larger sizes collect in memory until termination and split by stream, up to 50 events and 512 KiB per request. A crash before dispatch loses pending events. A rejected batch can affect every event in it. Leave batching off for long commands or strict ordering.
+
+HTTP SQL monitoring records a query fingerprint, count and duration without bindings or SQL text. It checks up to 256 distinct statements for repeated SQL and emits up to ten warnings per request. Repetition is a clue for N+1. Both thresholds default to zero. Failure reporting adds job and scheduler failure events. Configure a schedule key to isolate scheduled failures. Laravel's own exception logger may also report the exception.
+
+Propagation adds X-Request-ID to responses and Laravel HTTP client requests for exact lowercase hosts in LOGIVELLE_HOSTS. Configure trusted destinations only and avoid cross-host redirects. Incoming IDs are untrusted correlation hints. Existing outbound IDs take precedence.
+
+### Git release markers
+
+Set LOGIVELLE_RELEASE to the deployed commit SHA in the application environment. After each successful deployment run this once per affected stream from CI with the matching environment and credentials.
+
+~~~sh
+php artisan logivelle:deploy "$(git rev-parse HEAD)" app
+~~~
+
+With no arguments the command uses the configured release and default stream.

@@ -23,6 +23,7 @@ final class LogivelleServiceProvider extends ServiceProvider
         if (! $config->get('logivelle.enabled') || ! $config->get('logivelle.url')) {
             return;
         }
+        $this->app->scoped(Delivery::class);
         $routes = $config->get('logivelle.channels');
         $routes[$config->get('logging.default')] ??= $config->get('logivelle.default_stream');
         foreach ($routes as $channel => $stream) {
@@ -41,9 +42,12 @@ final class LogivelleServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        if (config('logivelle.enabled') && config('logivelle.url')) {
+            Diagnostics::register($this->app);
+        }
         if ($this->app->runningInConsole()) {
             $this->publishes([__DIR__.'/../config/logivelle.php' => config_path('logivelle.php')], 'logivelle-config');
-            $this->commands([TestCommand::class, FlushCommand::class]);
+            $this->commands([TestCommand::class, FlushCommand::class, DeployCommand::class]);
         }
     }
 }
