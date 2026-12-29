@@ -55,6 +55,8 @@ Each event still occupies the PHP worker during delivery. Pending callbacks live
 
 ## Custom channels and protection
 
+**Use as many streams as you need.** The three supplied names are examples. Create one destination per stream in Logivelle and store a separate key for each. Adding a custom environment variable alone does not register a channel.
+
 Run `php artisan vendor:publish --tag=logivelle-config`. Edit config/logivelle.php to map channel names to arbitrary local aliases and environment variable names. For example, add these entries before the return and inside the channels map respectively.
 
 ```php
@@ -62,6 +64,8 @@ $streams['billing'] = ['key' => env('MY_PAYMENTS_TOKEN'), 'mode' => 'standard'];
 // In the channels array
 // 'payments' => 'billing',
 ```
+
+For this example, put the billing stream key in `MY_PAYMENTS_TOKEN` and add the uncommented mapping `'payments' => 'billing'` alongside existing channel mappings. Refresh the config cache and restart persistent workers. Run `php artisan logivelle:test billing` to test the alias, then `Log::channel('payments')->info('Invoice paid')` to test the channel. Verify both events in billing. Repeat with a new alias and key for every additional destination.
 
 Each stream supports standard, signed, strict, hybrid and hybrid_strict. Consult the [signing and mTLS guide](https://github.com/pokertour/Logivelle-PHP#signing-and-mtls) before enabling a protected mode. Example for the security stream with Linux and OpenSSL 3.5+:
 
